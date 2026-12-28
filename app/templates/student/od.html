@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty %}
+{% block content %}
+<h1 class="h3">On Duty (OD)</h1>
+<div class="row g-3">
+  <div class="col-lg-5"><form class="card p-3" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="h6">New OD request</h2>
+    <select class="form-select mb-2" name="category" required>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+    <input class="form-control mb-2" name="event_name" placeholder="Event name" maxlength="200" required>
+    <input class="form-control mb-2" name="location" placeholder="Event location" maxlength="200">
+    <div class="row g-2 mb-2">
+      <div class="col"><label class="small text-muted">Start</label><input class="form-control" type="datetime-local" name="start_at" required></div>
+      <div class="col"><label class="small text-muted">End</label><input class="form-control" type="datetime-local" name="end_at" required></div>
+    </div>
+    <input class="form-control mb-2" name="faculty_coordinator" placeholder="Faculty coordinator" maxlength="120">
+    <textarea class="form-control mb-2" name="reason" placeholder="Reason" rows="2"></textarea>
+    <label class="small text-muted">Supporting document (PNG, JPG or PDF, max 5 MB)</label>
+    <input class="form-control mb-3" type="file" name="document" accept=".png,.jpg,.jpeg,.pdf">
+    <button class="btn btn-primary w-100">Submit request</button>
+    <p class="small text-muted mt-2 mb-0">OD requests are never approved automatically.</p>
+  </form></div>
+  <div class="col-lg-7"><div class="card p-3 table-responsive"><h2 class="h6">My requests</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Event</th><th>When</th><th>Status</th><th>Remarks</th></tr></thead>
+    <tbody>{% for r in requests %}<tr><td>{{ r.event_name }}<div class="small text-muted">{{ r.category }}</div></td>
+      <td class="small">{{ r.start_at.strftime('%d %b %H:%M') }} → {{ r.end_at.strftime('%d %b %H:%M') }}</td>
+      <td><span class="badge bg-{{ {'pending':'warning text-dark','approved':'success','rejected':'danger'}[r.status] }}">{{ r.status|capitalize }}</span></td>
+      <td class="small">{{ r.decision_remarks or '' }}</td></tr>
+    {% else %}<tr><td colspan="4">{{ empty("You have not submitted any OD requests.") }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

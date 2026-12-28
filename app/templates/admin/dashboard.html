@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_ui.html" import stat %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">College overview <span class="small text-muted">· {{ today.strftime('%d %b %Y') }}</span></h1>
+<div class="row g-3 mb-4 stagger">
+  {{ stat("Active students", counts.students) }}
+  {{ stat("Faculty & HOD accounts", counts.faculty) }}
+  {{ stat("Departments", counts.departments) }}
+  {{ stat("Classrooms", counts.classrooms) }}
+  {{ stat("Sessions submitted today", counts.sessions_submitted) }}
+  {{ stat("Sessions pending today", counts.sessions_pending) }}
+  {{ stat("Pending OD requests", counts.pending_od) }}
+  {{ stat("Pending permissions", counts.pending_permissions) }}
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card p-3"><h2 class="h6">Daily attendance (last 14 days)</h2>
+    <canvas id="dailyChart" height="120"></canvas></div></div>
+  <div class="col-lg-4"><div class="card p-3"><h2 class="h6">Department comparison (avg %)</h2>
+    <canvas id="deptChart" height="200"></canvas></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+fetch("{{ url_for('api.admin_stats') }}", {credentials: 'same-origin'})
+  .then(r => r.json()).then(data => {
+    if (!data.ok) return;
+    new Chart(document.getElementById('dailyChart'), {
+      type: 'line',
+      data: { labels: data.daily.map(d => d.date.slice(5)),
+              datasets: [{ label: 'Attendance %', data: data.daily.map(d => d.percentage),
+                           borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,.2)', fill: true, spanGaps: true }] },
+      options: { scales: { y: { min: 0, max: 100 } } }
+    });
+    new Chart(document.getElementById('deptChart'), {
+      type: 'bar',
+      data: { labels: data.departments.map(d => d.code),
+              datasets: [{ label: 'Avg %', data: data.departments.map(d => d.percentage), backgroundColor: '#60a5fa' }] },
+      options: { scales: { y: { min: 0, max: 100 } } }
+    });
+  });
+</script>
+{% endblock %}

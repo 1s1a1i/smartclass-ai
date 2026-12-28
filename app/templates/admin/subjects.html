@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty %}
+{% block content %}
+<h1 class="h3">Subjects</h1>
+<div class="row g-3">
+  <div class="col-lg-4"><form class="card p-3" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="h6">Add subject</h2>
+    <input class="form-control mb-2" name="code" placeholder="Code (e.g. PY101)" maxlength="20" required>
+    <input class="form-control mb-2" name="name" placeholder="Subject name" maxlength="120" required>
+    <select class="form-select mb-2" name="department_id" required>
+      <option value="">Department…</option>
+      {% for d in departments %}<option value="{{ d.id }}">{{ d.code }}</option>{% endfor %}</select>
+    <button class="btn btn-primary w-100">Save subject</button></form></div>
+  <div class="col-lg-8"><div class="card p-3 table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Code</th><th>Name</th><th>Department</th></tr></thead>
+    <tbody>{% for s in subjects %}<tr><td>{{ s.code }}</td><td>{{ s.name }}</td><td>{{ s.department.code }}</td></tr>
+    {% else %}<tr><td colspan="3">{{ empty("No subjects yet.") }}</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+{% endblock %}

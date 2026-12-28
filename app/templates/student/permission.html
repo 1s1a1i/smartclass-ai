@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty %}
+{% block content %}
+<h1 class="h3">Permission to leave class</h1>
+<div class="row g-3">
+  <div class="col-lg-5"><form class="card p-3" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="h6">Request permission (today)</h2>
+    <select class="form-select mb-2" name="period_id" required><option value="">Choose a class…</option>
+      {% for p in periods %}<option value="{{ p.id }}">{{ p.start_time.strftime('%H:%M') }} · {{ p.subject.code }}</option>{% endfor %}</select>
+    <select class="form-select mb-2" name="permission_type">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select>
+    <input class="form-control mb-3" name="reason" placeholder="Reason" maxlength="255">
+    <button class="btn btn-primary w-100" {{ 'disabled' if not periods }}>Send request</button>
+    <p class="small text-muted mt-2 mb-0">Leaving class with permission never changes your present status.</p>
+  </form></div>
+  <div class="col-lg-7"><div class="card p-3 table-responsive"><h2 class="h6">My requests</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Type</th><th>Status</th><th>Left / Back</th></tr></thead>
+    <tbody>{% for r in requests %}<tr><td>{{ r.date.strftime('%d %b') }}</td><td>{{ r.permission_type }}</td>
+      <td>{{ r.status|capitalize }}</td>
+      <td class="small">{{ r.departure_time.strftime('%H:%M') if r.departure_time else '—' }} / {{ r.return_time.strftime('%H:%M') if r.return_time else '—' }}</td></tr>
+    {% else %}<tr><td colspan="4">{{ empty("No permission requests yet.") }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

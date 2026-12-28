@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_ui.html" import status_badge, empty %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<h1 class="h3">Today · {{ today.strftime('%A, %d %b') }}</h1>
+{% if current %}
+<div class="card current-card p-3 mb-3">
+  <div class="small text-uppercase">{{ 'Current period' if current_mode == 'current' else 'Next period' }}</div>
+  <div class="h5 mb-1">{{ current.subject.code }} · {{ current.subject.name }}</div>
+  <div>{{ current.section.label }} · {{ current.classroom.name }} · {{ current.start_time.strftime('%H:%M') }}–{{ current.end_time.strftime('%H:%M') }}</div>
+  <a class="btn btn-light btn-sm mt-2" href="{{ url_for('faculty.attendance', period_id=current.id) }}">Take attendance</a>
+  <a class="btn btn-outline-light btn-sm mt-2 ms-1" href="{{ url_for('camera.open_camera', period_id=current.id) }}">Start Camera Attendance</a>
+</div>
+{% endif %}
+{% if pending_perms %}<div class="alert alert-warning py-2">{{ pending_perms }} permission request(s) waiting for your decision.</div>{% endif %}
+<div class="list-group mb-4">
+  {% for row in rows %}{% set p = row.period %}{% set s = row.session %}
+  <div class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+    <a class="text-decoration-none text-reset flex-grow-1" href="{{ url_for('faculty.attendance', period_id=p.id) }}">
+      <div class="fw-semibold">{{ p.start_time.strftime('%H:%M') }} · {{ p.subject.code }} · {{ p.section.label }}</div>
+      <div class="small text-muted">{{ p.classroom.name }} · Period {{ p.period_number }}</div>
+    </a>
+    <div class="d-flex gap-2 align-items-center">
+      {% if s and s.status == 'submitted' %}<span class="badge bg-success">Submitted</span>
+      {% elif s %}<span class="badge bg-warning text-dark">Draft</span>
+      {% else %}<span class="badge bg-secondary">Not started</span>{% endif %}
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('camera.open_camera', period_id=p.id) }}">Start Camera Attendance</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card p-3">{{ empty("No classes are scheduled for you today.") }}</div>
+  {% endfor %}
+</div>
+{% endblock %}

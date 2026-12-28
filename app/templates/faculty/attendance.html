@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_ui.html" import status_badge, empty %}
+{% block title %}Attendance · {{ period.subject.code }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ period.subject.code }} · {{ period.section.label }}</h1>
+    <div class="text-muted">{{ day.strftime('%A, %d %b %Y') }} · {{ period.start_time.strftime('%H:%M') }}–{{ period.end_time.strftime('%H:%M') }} · {{ period.classroom.name }}</div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span class="badge {{ 'bg-success' if session.status == 'submitted' else 'bg-warning text-dark' }}">{{ session.status|capitalize }}</span>
+    <span id="saveState" class="small text-muted"></span>
+  </div>
+</div>
+
+<form method="get" class="mb-3 d-flex gap-2">
+  <input type="hidden" name="period_id" value="{{ period.id }}">
+  <input class="form-control form-control-sm w-auto" type="date" name="date" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}">
+  <button class="btn btn-sm btn-outline-secondary">Open date</button>
+</form>
+
+{% if session.status == 'submitted' %}
+<div class="alert alert-info">Submitted attendance is read-only here. Use “Correct” with a reason to change a status.</div>
+{% endif %}
+
+<div class="card p-2 mb-3 sticky-toolbar">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <input class="form-control form-control-sm w-auto flex-grow-1" id="searchBox" placeholder="Search roll or name" aria-label="Search students">
+    <select class="form-select form-select-sm w-auto" id="filterStatus" aria-label="Filter by status">
+      <option value="">All statuses</option>
+      {% for s in ['unmarked','present','late','absent','od','permission'] %}<option value="{{ s }}">{{ s|capitalize }}</option>{% endfor %}
+    </select>
+    {% if session.status == 'draft' %}
+    <button type="button" class="btn btn-sm btn-success" data-set-all="present">Mark all present</button>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-set-all="absent">Mark all absent</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-set-all="unmarked">Reset</button>
+    {% endif %}
+    <span class="small text-muted ms-auto">Grace: {{ grace }} min · Suggestions are advisory</span>
+  </div>
+</div>
+
+<form method="post" id="attendanceForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" id="formAction" value="draft">
+  <div class="card table-responsive">
+    <table class="table table-hover align-middle mb-0 attendance-table">
+      <thead><tr><th>Photo</th><th>Roll</th><th>Student</th><th>Status</th><th>Arrival</th><th>Suggested</th><th>Remarks</th><th></th></tr></thead>
+      <tbody>
+      {% for r in records %}{% set sid = r.student_id %}
+        <tr data-row data-name="{{ r.student.name|lower }} {{ r.student.roll_number|lower }}" data-status="{{ r.status }}">
+          <td><img class="avatar" src="{{ url_for('admin.student_photo', student_id=sid) }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></td>
+          <td>{{ r.student.roll_number }}</td>
+          <td>{{ r.student.name }}</td>
+          <td>
+            {% if session.status == 'draft' %}
+            <select class="form-select form-select-sm status-select" name="status_{{ sid }}" aria-label="Status for {{ r.student.name }}">
+              {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == r.status }}>{{ s|capitalize }}</option>{% endfor %}
+            </select>
+            {% else %}{{ status_badge(r.status) }}{% endif %}
+          </td>
+          <td>
+            {% if session.status == 'draft' %}
+            <input class="form-control form-control-sm arrival" type="time" name="arrival_{{ sid }}" value="{{ r.arrival_time.strftime('%H:%M') if r.arrival_time }}" aria-label="Arrival time">
+            {% else %}{{ r.arrival_time.strftime('%H:%M') if r.arrival_time else '—' }}{% endif %}
+          </td>
+          <td class="small">
+            {% set sug = suggestions[r.id] %}
+            {% if r.arrival_time and sug == 'late' %}<span class="badge bg-warning text-dark">Late suggested</span>{% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if session.status == 'draft' %}
+            <input class="form-control form-control-sm" name="remarks_{{ sid }}" value="{{ r.remarks or '' }}" maxlength="255" aria-label="Remarks">
+            {% else %}{{ r.remarks or '' }}{% endif %}
+          </td>
+          <td class="text-nowrap">
+            {% if session.status == 'submitted' %}
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#correct{{ r.id }}">Correct</button>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8">{{ empty("No students are enrolled in this section.") }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if session.status == 'draft' %}
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="submit" class="btn btn-outline-primary" onclick="document.getElementById('formAction').value='draft'">Save draft</button>
+    <button type="submit" class="btn btn-primary" onclick="document.getElementById('formAction').value='submit'"
+            data-confirm="Submit attendance? After submission, changes need a recorded correction.">Submit attendance</button>
+  </div>
+  {% endif %}
+</form>
+
+{% if session.status == 'submitted' %}
+  {% for r in records %}
+  <div class="modal fade" id="correct{{ r.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog"><form class="modal-content" method="post"
+        action="{{ url_for('faculty.correct', period_id=period.id, record_id=r.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><h2 class="modal-title h6">Correct {{ r.student.name }} ({{ r.status }})</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <label class="form-label">New status</label>
+        <select class="form-select mb-3" name="status">
+          {% for s in statuses if s != 'unmarked' %}<option value="{{ s }}" {{ 'selected' if s == r.status }}>{{ s|capitalize }}</option>{% endfor %}
+        </select>
+        <label class="form-label">Reason (required, recorded in history)</label>
+        <textarea class="form-control" name="reason" minlength="5" maxlength="255" required></textarea>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary">Save correction</button></div>
+    </form></div>
+  </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  window.SC_ATTENDANCE = {
+    draftUrl: "{{ url_for('api.save_draft', session_id=session.id) }}",
+    editable: {{ 'true' if session.status == 'draft' else 'false' }},
+    sessionId: {{ session.id }},
+  };
+</script>
+{% endblock %}

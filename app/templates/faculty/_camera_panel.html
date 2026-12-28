@@ -1,0 +1,118 @@
+{% from "faculty/_camera_macros.html" import photo, method_badge, decision_form %}
+
+{# ---- Not yet detected: never absent by default ---- #}
+<section class="mb-4" aria-labelledby="h-notdet">
+  <h3 class="h6" id="h-notdet">Not yet detected <span class="badge bg-secondary">{{ lists.not_detected|length }}</span></h3>
+  <p class="small text-muted mb-2">Face not clearly detected. Please retry or verify attendance manually. Students are never marked absent just because the camera missed them.</p>
+  <div class="list-group">
+  {% for r in lists.not_detected %}
+    <div class="list-group-item">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">{{ photo(r.student) }}
+          <div><div class="fw-semibold">{{ r.student.name }}</div>
+          <div class="small text-muted">{{ r.student.roll_number }} · Detection: not yet detected</div></div></div>
+        <button type="button" class="btn btn-sm btn-outline-info" data-retry>Retry detection</button>
+      </div>
+      <div class="mt-2">{{ decision_form(rs, r, next_url) }}</div>
+    </div>
+  {% else %}
+    <div class="list-group-item small text-muted">Every student has a status.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{# ---- Awaiting verification ---- #}
+<section class="mb-4" aria-labelledby="h-await">
+  <h3 class="h6" id="h-await">Awaiting verification <span class="badge bg-warning text-dark">{{ lists.uncertain|length }}</span></h3>
+  <div class="list-group">
+  {% for res in lists.uncertain %}
+    {% set cands = candidates.get(res.id, []) %}
+    <div class="list-group-item">
+      {% if res.category == 'suggest' and res.student %}
+        {% set rec = records.get(res.student_id) %}
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">{{ photo(res.student) }}
+            <div><div class="fw-semibold">{{ res.student.name }}</div>
+            <div class="small text-muted">{{ res.student.roll_number }} · Low-confidence match, score {{ '%.0f'|format(res.score or 0) }} · please verify</div></div></div>
+        </div>
+        {% if rec %}<div class="mt-2">{{ decision_form(rs, rec, next_url, actions=('confirm_ai', 'absent', 'late', 'od')) }}</div>{% endif %}
+      {% else %}
+        <div class="fw-semibold mb-1">Several possible students in one face</div>
+        <form method="post" action="{{ url_for('camera.resolve', rs_id=rs.id, result_id=res.id) }}" class="d-flex flex-wrap gap-2 align-items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% for c in cands %}
+            <label class="btn btn-sm btn-outline-primary mb-0"><input class="form-check-input me-1" type="radio" name="student_id" value="{{ c.id }}" required> {{ c.roll_number }} · {{ c.name }}</label>
+          {% endfor %}
+          <button class="btn btn-sm btn-primary" name="choose" value="1">Choose selected</button>
+          <button class="btn btn-sm btn-outline-secondary" name="student_id" value="" formnovalidate>None of these</button>
+        </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="list-group-item small text-muted">Nothing waiting for verification.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{# ---- Automatically recognized ---- #}
+<section class="mb-4" aria-labelledby="h-auto">
+  <h3 class="h6" id="h-auto">Automatically recognized <span class="badge bg-info text-dark">{{ lists.auto|length }}</span></h3>
+  <div class="list-group">
+  {% for r in lists.auto %}
+    <div class="list-group-item">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">{{ photo(r.student) }}
+          <div><div class="fw-semibold">{{ r.student.name }} <span class="text-muted small">{{ r.student.roll_number }}</span></div>
+          <div class="small text-muted">{{ r.status|capitalize }}{% if r.arrival_time %} · arrived {{ r.arrival_time.strftime('%H:%M') }}{% endif %}{% if r.confidence %} · score {{ '%.0f'|format(r.confidence) }}{% endif %}</div></div></div>
+        <div>{{ method_badge(r) }}</div>
+      </div>
+      <div class="mt-2">{{ decision_form(rs, r, next_url, actions=('absent', 'late', 'od'), remarks=False) }}
+        <span class="small text-muted ms-2">Wrong person? Mark the correct status.</span></div>
+    </div>
+  {% else %}
+    <div class="list-group-item small text-muted">No students recognized yet.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{# ---- Manually verified ---- #}
+<section class="mb-4" aria-labelledby="h-ver">
+  <h3 class="h6" id="h-ver">Manually verified <span class="badge bg-secondary">{{ lists.verified|length }}</span></h3>
+  <div class="list-group">
+  {% for r in lists.verified %}
+    <div class="list-group-item d-flex justify-content-between align-items-center gap-2">
+      <div><span class="fw-semibold">{{ r.student.name }}</span> <span class="small text-muted">{{ r.student.roll_number }} · {{ r.status|capitalize }}</span></div>
+      <div>{{ method_badge(r) }}</div>
+    </div>
+  {% else %}
+    <div class="list-group-item small text-muted">None yet.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{# ---- Late arrivals ---- #}
+<section class="mb-4" aria-labelledby="h-late">
+  <h3 class="h6" id="h-late">Late arrivals (grace {{ lists.grace }} min) <span class="badge bg-warning text-dark">{{ lists.late|length }}</span></h3>
+  <div class="list-group">
+  {% for r in lists.late %}
+    <div class="list-group-item">
+      <div class="fw-semibold">{{ r.student.name }} <span class="small text-muted">{{ r.student.roll_number }} · arrived {{ r.arrival_time.strftime('%H:%M') }}</span></div>
+      <div class="mt-1">{{ decision_form(rs, r, next_url, actions=('late', 'present'), remarks=True) }}</div>
+    </div>
+  {% else %}
+    <div class="list-group-item small text-muted">No late arrivals.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{# ---- Approved OD ---- #}
+<section class="mb-2" aria-labelledby="h-od">
+  <h3 class="h6" id="h-od">Approved OD for this period <span class="badge bg-info text-dark">{{ lists.od|length }}</span></h3>
+  <div class="list-group">
+  {% for r in lists.od %}
+    <div class="list-group-item small">{{ r.student.name }} ({{ r.student.roll_number }}) · status {{ r.status }}</div>
+  {% else %}
+    <div class="list-group-item small text-muted">No approved OD covers this period.</div>
+  {% endfor %}
+  </div>
+</section>

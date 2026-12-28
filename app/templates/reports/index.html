@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="h3">Attendance reports</h1>
+<form class="card p-3 mb-3" method="get" action="{{ url_for('reports.export') }}">
+  <div class="row g-2">
+    <div class="col-md-3"><label class="form-label small">From</label><input class="form-control" type="date" name="date_from" value="{{ args.get('date_from','') }}"></div>
+    <div class="col-md-3"><label class="form-label small">To</label><input class="form-control" type="date" name="date_to" value="{{ args.get('date_to','') }}"></div>
+    <div class="col-md-3"><label class="form-label small">Department</label><select class="form-select" name="department_id"><option value="">All</option>
+      {% for d in departments %}<option value="{{ d.id }}">{{ d.code }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Section</label><select class="form-select" name="section_id"><option value="">All</option>
+      {% for s in sections %}<option value="{{ s.id }}">{{ s.label }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Subject</label><select class="form-select" name="subject_id"><option value="">All</option>
+      {% for s in subjects %}<option value="{{ s.id }}">{{ s.code }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Faculty</label><select class="form-select" name="faculty_id"><option value="">All</option>
+      {% for f in faculty %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Attendance status</label><select class="form-select" name="status"><option value="">Any</option>
+      {% for s in statuses %}<option value="{{ s }}">{{ s|capitalize }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label small">Report title</label><input class="form-control" name="title" value="Attendance report"></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button class="btn btn-primary" name="format" value="xlsx">Download Excel</button>
+    <button class="btn btn-outline-primary" name="format" value="pdf">Download PDF</button>
+    <button class="btn btn-outline-secondary" name="format" value="csv">Download CSV</button>
+  </div>
+  <p class="small text-muted mt-2 mb-0">Reports only include submitted attendance and respect your role's scope.</p>
+</form>
+{% endblock %}

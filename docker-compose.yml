@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: smartclass
+      POSTGRES_USER: smartclass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in your environment}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartclass"]
+      interval: 5s
+      retries: 10
+
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in your environment}
+      DATABASE_URL: postgresql://smartclass:${POSTGRES_PASSWORD}@db:5432/smartclass
+      UPLOAD_FOLDER: /app/instance/uploads
+      COLLEGE_NAME: ${COLLEGE_NAME:-Demo Institute of Technology}
+    ports:
+      - "8000:8000"
+    volumes:
+      - uploads:/app/instance/uploads
+
+volumes:
+  pgdata:
+  uploads:

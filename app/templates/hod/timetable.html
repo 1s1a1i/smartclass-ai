@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty %}
+{% block content %}
+<h1 class="h3">Timetable</h1>
+<form class="card p-3 mb-3 row g-2" method="get">
+  <div class="col-md-5"><select class="form-select" name="section_id" onchange="this.form.submit()"><option value="">All sections</option>
+    {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if section_id == s.id }}>{{ s.label }}</option>{% endfor %}</select></div>
+  <div class="col-md-5"><select class="form-select" name="faculty_id" onchange="this.form.submit()"><option value="">All faculty</option>
+    {% for f in faculty %}<option value="{{ f.id }}" {{ 'selected' if faculty_id == f.id }}>{{ f.name }}</option>{% endfor %}</select></div>
+</form>
+
+<div class="row g-3">
+  <div class="col-xl-4"><form class="card p-3" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="h6">Add period</h2>
+    <select class="form-select mb-2" name="day_of_week" required>{% for d in range(0,7) %}<option value="{{ d }}">{{ day_names[d] }}</option>{% endfor %}</select>
+    <div class="row g-2 mb-2">
+      <div class="col"><input class="form-control" name="period_number" type="number" min="1" placeholder="Period #" required></div>
+      <div class="col"><input class="form-control" type="time" name="start_time" required></div>
+      <div class="col"><input class="form-control" type="time" name="end_time" required></div>
+    </div>
+    <select class="form-select mb-2" name="section_id" required><option value="">Section…</option>
+      {% for s in sections %}<option value="{{ s.id }}">{{ s.label }}</option>{% endfor %}</select>
+    <select class="form-select mb-2" name="subject_id" required><option value="">Subject…</option>
+      {% for s in subjects %}<option value="{{ s.id }}">{{ s.code }} · {{ s.name }}</option>{% endfor %}</select>
+    <select class="form-select mb-2" name="faculty_id" required><option value="">Faculty…</option>
+      {% for f in faculty %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select>
+    <select class="form-select mb-2" name="classroom_id" required><option value="">Classroom…</option>
+      {% for c in classrooms %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+    <button class="btn btn-primary w-100">Add (conflicts are checked)</button>
+  </form></div>
+
+  <div class="col-xl-8">
+    {% for d in range(0,7) %}{% if grouped[d] %}
+    <div class="card p-3 mb-3"><h2 class="h6">{{ day_names[d] }}</h2>
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>#</th><th>Time</th><th>Section</th><th>Subject</th><th>Faculty</th><th>Room</th><th></th></tr></thead>
+        <tbody>{% for p in grouped[d] %}<tr>
+          <td>{{ p.period_number }}</td><td>{{ p.start_time.strftime('%H:%M') }}–{{ p.end_time.strftime('%H:%M') }}</td>
+          <td>{{ p.section.label }}</td><td>{{ p.subject.code }}</td><td>{{ p.faculty.name }}</td><td>{{ p.classroom.name }}</td>
+          <td><form method="post" action="{{ url_for('hod.delete_period', period_id=p.id) }}" data-confirm="Remove this period?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">×</button></form></td>
+        </tr>{% endfor %}</tbody></table></div></div>
+    {% endif %}{% endfor %}
+  </div>
+</div>
+{% endblock %}

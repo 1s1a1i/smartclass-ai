@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty, pct %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Class coordinator overview</h1>
+  <form method="post" action="{{ url_for('coordinator.notify_shortage') }}" data-confirm="Notify every student below {{ threshold }}%?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-warning btn-sm">Notify attendance shortages</button></form>
+</div>
+{% if not sections %}<div class="card p-3">{{ empty("You are not assigned as coordinator of any section yet. Ask the administrator.") }}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card p-3 table-responsive"><h2 class="h6">Students</h2>
+    <table class="table table-sm align-middle mb-0"><thead><tr><th>Roll</th><th>Name</th><th>Attendance</th><th>Absent (30d)</th></tr></thead>
+    <tbody>{% for r in rows %}<tr class="{{ 'table-warning' if r.short }}">
+      <td>{{ r.student.roll_number }}</td><td>{{ r.student.name }}</td><td>{{ pct(r.summary.percentage) }}</td><td>{{ r.absent_recent }}</td></tr>
+    {% else %}<tr><td colspan="4">{{ empty("No students in your sections.") }}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3"><h2 class="h6">Frequently absent (3+ in 30 days)</h2>
+      <ul class="list-group list-group-flush">{% for r in frequently_absent %}<li class="list-group-item">{{ r.student.name }} <span class="small text-muted">{{ r.absent_recent }} absences</span></li>
+      {% else %}<li class="list-group-item">{{ empty("None.") }}</li>{% endfor %}</ul></div>
+    <div class="card p-3"><h2 class="h6">Pending permission requests</h2>
+      <ul class="list-group list-group-flush">{% for p in pending %}<li class="list-group-item">{{ p.student.name }} · {{ p.permission_type }}</li>
+      {% else %}<li class="list-group-item">{{ empty("None pending.") }}</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

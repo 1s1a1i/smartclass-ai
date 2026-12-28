@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Import preview</h1>
+<p>{{ valid_count }} of {{ rows|length }} row(s) are valid. Rows with errors will be skipped.</p>
+<div class="card p-3 table-responsive mb-3"><table class="table table-sm align-middle mb-0">
+  <thead><tr><th>Line</th><th>Roll</th><th>Name</th><th>Dept</th><th>Year</th><th>Sem</th><th>Section</th><th>Problems</th></tr></thead>
+  <tbody>{% for r in rows %}<tr class="{{ 'table-danger' if r.errors else '' }}">
+    <td>{{ r.line }}</td><td>{{ r.data.roll_number }}</td><td>{{ r.data.full_name }}</td><td>{{ r.data.department_code }}</td>
+    <td>{{ r.data.year }}</td><td>{{ r.data.semester }}</td><td>{{ r.data.section }}</td>
+    <td>{% if r.errors %}{{ r.errors|join('; ') }}{% else %}<span class="text-success">OK</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table></div>
+<form method="post" action="{{ url_for('admin.confirm_import') }}" class="d-flex gap-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button class="btn btn-primary" {{ 'disabled' if valid_count == 0 }}>Import {{ valid_count }} student(s)</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin.import_students') }}">Cancel</a>
+</form>
+{% endblock %}

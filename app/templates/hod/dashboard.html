@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_ui.html" import stat, empty, pct %}
+{% block content %}
+<h1 class="h3 mb-3">Department overview <span class="small text-muted">· {{ today.strftime('%d %b %Y') }}</span></h1>
+<div class="row g-3 mb-4">
+  {{ stat("Students", student_count) }}
+  {{ stat("Faculty", faculty_count) }}
+  {{ stat("Pending OD approvals", pending_od) }}
+  {{ stat("Below %d%%" % threshold|int, low_count, "Low-attendance students") }}
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card p-3"><h2 class="h6">Missing submissions (started classes)</h2>
+    <ul class="list-group list-group-flush">{% for p in missing %}
+      <li class="list-group-item d-flex justify-content-between"><span>{{ p.section.label }} · {{ p.subject.code }} ({{ p.faculty.name }})</span>
+      <span class="small text-muted">{{ p.start_time.strftime('%H:%M') }}</span></li>
+    {% else %}<li class="list-group-item">{{ empty("Every started class has been submitted today.") }}</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6"><div class="card p-3 table-responsive"><h2 class="h6">Low attendance</h2>
+    <table class="table table-sm mb-0"><tbody>{% for item in low %}<tr>
+      <td>{{ item.student.roll_number }}</td><td>{{ item.student.name }}</td><td>{{ item.student.section.label }}</td>
+      <td class="text-danger">{{ pct(item.percentage) }}</td></tr>
+    {% else %}<tr><td>{{ empty("No students below the threshold.") }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

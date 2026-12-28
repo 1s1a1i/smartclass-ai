@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty %}
+{% block title %}Camera attendance · {{ period.subject.code }}{% endblock %}
+{% block content %}
+<div id="cameraRoot" data-frame-url="{{ url_for('camera.frame_api', rs_id=rs.id) }}"
+     data-status-url="{{ url_for('camera.status_api', rs_id=rs.id) }}"
+     data-stop-url="{{ url_for('camera.stop', rs_id=rs.id) }}"
+     data-start-url="{{ url_for('camera.start', rs_id=rs.id) }}"
+     data-panel-url="{{ url_for('camera.panel', rs_id=rs.id) }}"
+     data-bridge-url="{{ url_for('camera.bridge_token', rs_id=rs.id) }}"
+     data-recognition-status="{{ rs.status }}">
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Camera attendance</h1>
+    <div class="text-muted small">
+      <strong>{{ period.subject.code }} · {{ period.subject.name }}</strong> ·
+      {{ period.section.department.name }} · {{ period.section.label }} ·
+      {{ period.start_time.strftime('%H:%M') }}–{{ period.end_time.strftime('%H:%M') }} · {{ period.classroom.name }}
+    </div>
+    <div class="small">Faculty: {{ current_user.full_name }} · {{ day.strftime('%A, %d %b %Y') }}</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <span id="cameraState" class="badge bg-secondary">Camera off</span>
+    <span class="badge {{ 'bg-success' if session.status == 'draft' else 'bg-info' }}">Attendance: {{ session.status }}</span>
+  </div>
+</div>
+
+{% if not ready %}
+<div class="alert alert-warning">
+  <strong>AI recognition is not installed on this computer.</strong> {{ engine_message }}
+  Manual attendance still works: <a href="{{ url_for('faculty.attendance', period_id=period.id, date=day.isoformat()) }}">open manual attendance</a>.
+</div>
+{% endif %}
+
+<div class="alert alert-info small py-2">
+  Recognition runs on this computer. Frames are analysed in memory and are not stored. Only students of
+  this section are compared, and every match needs your review before submission. Recognition may be inaccurate
+  in poor light, with masks, or when faces are turned away.
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card p-2">
+      <div class="position-relative video-wrap">
+        <video id="preview" autoplay playsinline muted aria-label="Live classroom camera preview"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <button class="btn btn-primary btn-sm" id="btnStart" {{ '' if ready else 'disabled' }}>Start Camera</button>
+        <button class="btn btn-outline-light btn-sm" id="btnRetry" type="button">Retry Detection</button>
+        <button class="btn btn-outline-danger btn-sm" id="btnStop" type="button">Stop Camera</button>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('camera.review', rs_id=rs.id) }}">Manual Verification &amp; Review</a>
+        <a class="btn btn-success btn-sm" href="{{ url_for('camera.review', rs_id=rs.id) }}">Submit Attendance</a>
+      </div>
+      <div id="cameraMessages" class="mt-2" aria-live="polite"></div>
+      <p class="small text-muted mt-2 mb-0">
+        Camera permission is requested only when you press Start Camera. Use Chrome, Edge or Firefox.
+        On a phone, open the site over HTTPS.
+      </p>
+    </div>
+
+    <div class="card p-3 mt-3">
+      <h2 class="h6">Classroom IP camera or other stream</h2>
+      <p class="small text-muted mb-2">A browser cannot reach an IP camera on the classroom network from the server. Run the camera bridge on a computer inside the classroom. It sends frames here using a one-time token for this class.</p>
+      <button class="btn btn-sm btn-outline-primary" id="btnBridge" type="button">Generate bridge token</button>
+      <div id="bridgeBox" class="mt-2"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3">
+      <h2 class="h6">Live status</h2>
+      <div class="row g-2 text-center">
+        <div class="col-6"><div class="small text-muted">Enrolled students</div><div class="h4" id="statEnrolled">{{ session.records|length }}</div></div>
+        <div class="col-6"><div class="small text-muted">Recognized</div><div class="h4 text-success" id="statRecognized">0</div></div>
+        <div class="col-6"><div class="small text-muted">Awaiting verification</div><div class="h4 text-warning" id="statAwaiting">0</div></div>
+        <div class="col-6"><div class="small text-muted">Not yet detected</div><div class="h4" id="statNotDetected">0</div></div>
+        <div class="col-6"><div class="small text-muted">Unknown faces (last frame)</div><div class="h4" id="statUnknown">0</div></div>
+        <div class="col-6"><div class="small text-muted">Camera</div><div class="fw-semibold" id="statCamera">{{ 'stopped' if rs.status != 'active' else 'waiting' }}</div></div>
+      </div>
+      <div class="mt-3">
+        <div class="d-flex justify-content-between small"><span>Attendance progress</span><span id="statProgressText">0%</span></div>
+        <div class="progress" role="progressbar" aria-label="Attendance progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar" id="statProgress" style="width:0%"></div>
+        </div>
+        <div class="small text-muted mt-1" id="statDuplicates"></div>
+      </div>
+    </div>
+
+    <div class="card p-3">
+      <h2 class="h6">Students</h2>
+      <div id="panel" class="panel-scroll">
+        {% include "faculty/_camera_panel.html" %}
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+{% endblock %}

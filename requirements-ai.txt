@@ -1,0 +1,15 @@
+# Camera face-recognition attendance (optional module).
+# The core app does not import these; the module degrades to manual attendance if they are missing.
+#
+# Install on Windows (Python 3.12 or 3.13, 64-bit) with:
+#   pip install -r requirements-ai.txt
+#   pip install --no-deps face_recognition==1.4.4
+# dlib-bin ships a prebuilt wheel, so no Visual Studio or CMake is needed.
+dlib-bin==20.0.1.post1
+face_recognition_models==0.3.0
+# face_recognition is installed with --no-deps (its only hard dependency, dlib, is provided above).
+opencv-python-headless==4.10.0.84
+numpy==2.1.3
+Pillow>=10.0
+click>=8.0
+requests>=2.31

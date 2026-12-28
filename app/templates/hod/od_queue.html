@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_ui.html" import empty %}
+{% block content %}
+<h1 class="h3">Pending OD requests</h1>
+{% for od in items %}
+<div class="card p-3 mb-3">
+  <div class="d-flex flex-wrap justify-content-between gap-2">
+    <div><strong>{{ od.student.name }}</strong> <span class="text-muted">({{ od.student.roll_number }}, {{ od.student.section.label }})</span>
+      <div>{{ od.event_name }} · <span class="badge bg-info text-dark">{{ od.category }}</span></div>
+      <div class="small text-muted">{{ od.start_at.strftime('%d %b %H:%M') }} → {{ od.end_at.strftime('%d %b %H:%M') }} · {{ od.location or 'Location not given' }}</div>
+      <div class="small">{{ od.reason or '' }}</div>
+      {% if od.document_filename %}<a class="small" href="{{ url_for('student.od_document', od_id=od.id) }}">Supporting document</a>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('hod.decide_od', od_id=od.id) }}" class="d-flex flex-column gap-2" style="min-width:260px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control form-control-sm" name="remarks" placeholder="Remarks (optional)">
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-success flex-fill" name="decision" value="approved">Approve</button>
+        <button class="btn btn-sm btn-outline-danger flex-fill" name="decision" value="rejected">Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="card p-3">{{ empty("No OD requests are waiting for a decision.") }}</div>
+{% endfor %}
+{% endblock %}

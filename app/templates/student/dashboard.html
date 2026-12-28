@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_ui.html" import stat, empty, pct, status_badge %}
+{% block title %}My attendance{% endblock %}
+{% block content %}
+<h1 class="h3">Hi {{ student.name.split()[0] }} · {{ student.section.label }}</h1>
+{% if shortage %}<div class="alert alert-danger">Your attendance is {{ pct(summary.percentage) }}, below the required {{ threshold|round(1) }}%.</div>{% endif %}
+<div class="row g-3 mb-4">
+  {{ stat("Overall attendance", pct(summary.percentage), "Required: %s%%" % (threshold|round(1))) }}
+  {{ stat("Classes conducted", summary.eligible) }}
+  {{ stat("Present", counts.present) }}
+  {{ stat("Absent", counts.absent) }}
+  {{ stat("Late", counts.late) }}
+  {{ stat("Approved OD", counts.od) }}
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card p-3 mb-3"><h2 class="h6">Weekly trend (last 8 weeks)</h2>
+    <canvas id="trendChart" height="110"></canvas></div>
+    <div class="card p-3 table-responsive"><h2 class="h6">Subject-wise attendance</h2>
+      <table class="table table-sm mb-0"><thead><tr><th>Subject</th><th>Classes</th><th>Credited</th><th>%</th></tr></thead>
+      <tbody>{% for b in breakdown %}<tr class="{{ 'table-danger' if b.percentage is not none and b.percentage < threshold }}">
+        <td>{{ b.subject.code }} · {{ b.subject.name }}</td><td>{{ b.eligible }}</td><td>{{ b.credited }}</td><td>{{ pct(b.percentage) }}</td></tr>
+      {% else %}<tr><td colspan="4">{{ empty("No submitted classes yet.") }}</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3"><h2 class="h6">Attendance target calculator</h2>
+      <form method="get" class="d-flex gap-2 mb-2">
+        <input class="form-control form-control-sm" type="number" name="target" step="0.5" min="1" max="99" value="{{ target }}" aria-label="Target percentage">
+        <button class="btn btn-sm btn-outline-primary">Calculate</button></form>
+      {% if needed is none %}<p class="small mb-0">A target of 100% cannot be reached after a missed class.</p>
+      {% elif needed == 0 %}<p class="small mb-0 text-success">You already meet {{ target }}%.</p>
+      {% else %}<p class="small mb-0">Attend the next <strong>{{ needed }}</strong> consecutive class(es) to reach {{ target }}%.</p>{% endif %}
+    </div>
+    <div class="card p-3 mb-3"><h2 class="h6">Today's timetable</h2>
+      <ul class="list-group list-group-flush">{% for p in today_periods %}<li class="list-group-item d-flex justify-content-between">
+        <span>{{ p.start_time.strftime('%H:%M') }} · {{ p.subject.code }} <span class="small text-muted">{{ p.faculty.name }}</span></span><span class="small text-muted">{{ p.classroom.name }}</span></li>
+      {% else %}<li class="list-group-item">{{ empty("No classes today.") }}</li>{% endfor %}</ul></div>
+    <div class="card p-3"><h2 class="h6">Upcoming classes</h2>
+      <ul class="list-group list-group-flush">{% for d, p in upcoming %}<li class="list-group-item small">{{ d.strftime('%a %d %b') }} · {{ p.start_time.strftime('%H:%M') }} · {{ p.subject.code }}</li>
+      {% else %}<li class="list-group-item">{{ empty("Nothing scheduled in the next week.") }}</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: { labels: {{ trend|map(attribute='label')|list|tojson }},
+            datasets: [{ label: 'Attendance %', data: {{ trend|map(attribute='percentage')|list|tojson }},
+                         borderColor: '#a855f7', backgroundColor: 'rgba(168,85,247,.2)', fill: true, spanGaps: true }] },
+    options: { scales: { y: { min: 0, max: 100 } } }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Bulk student import</h1>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card p-4">
+    <h2 class="h6">1. Download the template</h2>
+    <p class="small text-muted">Required columns: roll_number, full_name, department_code, year, semester, section. Optional: email, mobile, parent_contact, student_code.</p>
+    <a class="btn btn-outline-primary btn-sm mb-3" href="{{ url_for('admin.import_template') }}">Download template (.xlsx)</a>
+    <h2 class="h6">2. Upload and preview</h2>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control mb-2" type="file" name="file" accept=".xlsx" required>
+      <button class="btn btn-primary w-100">Validate and preview</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">Nothing is saved until you confirm the preview. Each student receives a temporary password that must be changed at first login.</p>
+  </div></div>
+</div>
+{% endblock %}

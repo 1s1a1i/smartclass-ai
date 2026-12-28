@@ -1,0 +1,12 @@
+{
+  "name": "SmartClass AI",
+  "short_name": "SmartClass",
+  "description": "College attendance and classroom management",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#1e1b4b",
+  "icons": [
+    { "src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

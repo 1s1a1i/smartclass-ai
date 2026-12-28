@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Face profile · {{ student.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ student.name }}</h1>
+    <div class="text-muted">{{ student.roll_number }} · {{ student.section.label }}</div>
+  </div>
+  <div>
+    {% set cls = {'registered': 'success', 'pending': 'secondary', 'reenroll': 'warning text-dark'}[status_key] %}
+    <span class="badge bg-{{ cls }} fs-6">{{ status_label }}</span>
+  </div>
+</div>
+
+{% if not ready %}
+<div class="alert alert-warning"><strong>Face recognition is not installed.</strong> {{ engine_message }}</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3">
+      <h2 class="h6">Registration</h2>
+      <ul class="list-unstyled small mb-2">
+        <li>Clear photos on file: <strong>{{ profile.embeddings|length if profile else 0 }}</strong> (at least {{ needed }} needed)</li>
+        <li>Consent recorded: <strong>{{ profile.consent_at.strftime('%d %b %Y %H:%M') if profile else 'not yet' }}</strong></li>
+        <li>Last registered: <strong>{{ profile.enrolled_at.strftime('%d %b %Y') if profile and profile.enrolled_at else '—' }}</strong></li>
+        <li>Re-enrollment due after {{ reenroll_days }} days, or when the recognition model changes.</li>
+        {% if profile and profile.reenroll_reason %}<li>Reason: {{ profile.reenroll_reason }}</li>{% endif %}
+      </ul>
+      {% if profile and profile.embeddings %}
+        <img class="img-fluid rounded mb-2" src="{{ url_for('face.reference_photo', student_id=student.id) }}" alt="Reference photograph of {{ student.name }}">
+      {% else %}
+        <p class="small text-muted">No reference photograph yet.</p>
+      {% endif %}
+      {% if profile and profile.embeddings and status_key != 'reenroll' %}
+      <form method="post" action="{{ url_for('face.flag', student_id=student.id) }}" class="mb-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="form-control form-control-sm mb-2" name="reason" maxlength="255" placeholder="Reason (for example: new hairstyle or glasses)">
+        <button class="btn btn-sm btn-outline-warning w-100">Mark Re-enrollment Required</button>
+      </form>
+      {% endif %}
+      {% if profile %}
+      <form method="post" action="{{ url_for('face.delete', student_id=student.id) }}" data-confirm="Delete this face profile and all stored photographs? The student record itself is kept.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-danger w-100">Delete face profile</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <form class="card p-3" id="enrollForm" method="post" action="{{ url_for('face.enroll', student_id=student.id) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2 class="h6">{{ 'Replace' if profile and profile.embeddings else 'Register' }} face profile</h2>
+      <div class="alert alert-info small py-2 mb-2">
+        Use {{ needed }} or more clear, front-facing photos of this student only, taken in good light, with one face per photo.
+        Each new set replaces the existing photos if it is accepted. A rejected upload never removes the current registration.
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="consent" id="consent" required>
+        <label class="form-check-label" for="consent">The student has given consent to store face data for attendance recognition. They can ask for this profile to be deleted at any time.</label>
+      </div>
+      <label class="form-label small" for="photos">Upload photos (JPEG or PNG)</label>
+      <input class="form-control mb-3" type="file" id="photos" name="photos" accept=".jpg,.jpeg,.png" multiple {{ '' if ready else 'disabled' }}>
+
+      <div class="mb-3" id="captureBox">
+        <div class="small fw-semibold mb-1">Or capture with this computer's webcam</div>
+        <video id="capVideo" width="320" autoplay playsinline muted class="rounded mb-2" style="max-width:100%"></video>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <button type="button" class="btn btn-sm btn-outline-primary" id="capStart" {{ '' if ready else 'disabled' }}>Start webcam</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="capSnap" disabled>Capture photo</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="capClear">Clear captures</button>
+          <span class="small text-muted align-self-center" id="capCount">0 captured</span>
+        </div>
+        <div id="capThumbs"></div>
+      </div>
+
+      <button class="btn btn-primary" type="submit" {{ '' if ready else 'disabled' }}>Check photos and register</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/face_capture.js') }}"></script>
+{% endblock %}

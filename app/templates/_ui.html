@@ -1,0 +1,22 @@
+{% macro status_badge(status) -%}
+  {% set cls = {'present':'success','late':'warning','absent':'danger','od':'info','permission':'primary','unmarked':'secondary'}.get(status, 'secondary') %}
+  <span class="badge bg-{{ cls }} text-capitalize">{{ status }}</span>
+{%- endmacro %}
+
+{% macro empty(message) -%}
+  <div class="empty-state text-center text-muted py-4">{{ message }}</div>
+{%- endmacro %}
+
+{% macro stat(label, value, hint=None) -%}
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="small text-muted">{{ label }}</div>
+      <div class="stat-value">{{ value }}</div>
+      {% if hint %}<div class="small text-muted">{{ hint }}</div>{% endif %}
+    </div></div>
+  </div>
+{%- endmacro %}
+
+{% macro pct(value) -%}
+  {% if value is none %}<span class="text-muted">—</span>{% else %}{{ '%.2f'|format(value) }}%{% endif %}
+{%- endmacro %}

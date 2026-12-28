@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Review camera attendance{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Review attendance</h1>
+    <div class="text-muted small">{{ period.subject.code }} · {{ period.section.label }} · {{ session.date.strftime('%d %b %Y') }} · {{ period.start_time.strftime('%H:%M') }}</div>
+    <div class="small">A student can appear in more than one list. Resolve every item before submitting.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('camera.open_camera', period_id=period.id) }}">Back to camera</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('faculty.attendance', period_id=period.id, date=session.date.isoformat()) }}">Manual grid</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3" id="panel">
+      {% include "faculty/_camera_panel.html" %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3 mb-3">
+      <h2 class="h6">Summary</h2>
+      <ul class="list-unstyled small mb-0">
+        <li>Students in section: <strong>{{ lists.total }}</strong></li>
+        <li>Automatically recognized: <strong>{{ lists.auto|length }}</strong></li>
+        <li>Manually verified: <strong>{{ lists.verified|length }}</strong></li>
+        <li>Uncertain, not yet decided: <strong class="{{ 'text-danger' if lists.unresolved }}">{{ lists.unresolved }}</strong></li>
+        <li>Not detected (still unmarked): <strong>{{ lists.not_detected|length }}</strong></li>
+      </ul>
+    </div>
+    <div class="card p-3">
+      <h2 class="h6">Submit</h2>
+      <p class="small text-muted">Submitting locks this class and updates reports and dashboards. Students who are still unmarked block submission, so decide every student explicitly.</p>
+      <form method="post" action="{{ url_for('camera.submit', rs_id=rs.id) }}" data-confirm="Submit this attendance? It will be locked and corrections will need a recorded reason.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-success w-100" {{ 'disabled' if lists.unresolved or lists.not_detected|length }}>Submit attendance</button>
+      </form>
+      {% if lists.unresolved %}<div class="small text-danger mt-2">{{ lists.unresolved }} uncertain match(es) need a decision.</div>{% endif %}
+      {% if lists.not_detected|length %}<div class="small text-warning mt-2">{{ lists.not_detected|length }} student(s) still need a status.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

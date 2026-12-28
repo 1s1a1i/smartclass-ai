@@ -1,0 +1,28 @@
+{% macro photo(student, size=40) -%}
+<img class="avatar" src="{{ url_for('face.reference_photo', student_id=student.id) }}" width="{{ size }}" height="{{ size }}"
+     alt="Registered photograph of {{ student.name }}" loading="lazy" onerror="this.style.visibility='hidden'">
+{%- endmacro %}
+
+{% macro method_badge(record) -%}
+  {% set m = {'ai': ('AI camera', 'info'), 'ai_verified': ('AI, confirmed', 'primary'),
+              'manual_verification': ('Manual verification', 'warning'), 'manual': ('Manual', 'secondary')}.get(record.marked_by, ('Manual', 'secondary')) %}
+  <span class="badge bg-{{ m[1] }}">{{ m[0] }}</span>
+{%- endmacro %}
+
+{% macro decision_form(rs, record, next_url, actions=('present', 'absent', 'late', 'od'), remarks=True) -%}
+<form method="post" action="{{ url_for('camera.verify', rs_id=rs.id, record_id=record.id) }}"
+      class="d-flex flex-wrap gap-1 align-items-center">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ next_url }}">
+  {% for a in actions %}
+    <button class="btn btn-sm {{ 'btn-success' if a in ('present', 'confirm_ai') else ('btn-outline-danger' if a == 'absent' else 'btn-outline-secondary') }}"
+            name="action" value="{{ a }}">
+      {%- if a == 'confirm_ai' %}Confirm present{% elif a == 'od' %}OD{% else %}{{ a|capitalize }}{% endif -%}
+    </button>
+  {% endfor %}
+  {% if remarks %}
+  <input class="form-control form-control-sm" style="width:150px" name="remarks" maxlength="255"
+         placeholder="Remarks" aria-label="Remarks for {{ record.student.name }}">
+  {% endif %}
+</form>
+{%- endmacro %}

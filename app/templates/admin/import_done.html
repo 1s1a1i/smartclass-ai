@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Import complete</h1>
+<div class="alert alert-warning">Share these temporary passwords securely. They are shown only once and students must change them at first login.</div>
+<div class="card p-3 table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Roll</th><th>Username</th><th>Temporary password</th></tr></thead>
+  <tbody>{% for roll, username, temp in created %}<tr><td>{{ roll }}</td><td>{{ username }}</td><td><code>{{ temp }}</code></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

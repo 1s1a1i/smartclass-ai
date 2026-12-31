@@ -4,9 +4,9 @@ services:
   - type: web
     name: smartclass-ai
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
-    preDeployCommand: flask db upgrade
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 60 run:app
+    startCommand: flask db upgrade && gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120 run:app
     healthCheckPath: /auth/login
     envVars:
       - key: PYTHON_VERSION
